@@ -377,9 +377,14 @@ class CacheManagerMixin:
     
     @classmethod
     def _get_lock(cls, lock: ANY_LCK = None, timeout=30, fail=True) -> ContextManager:
-        log.debug("Lock requested by caller: %s", caller_name())
+        # caller_name() walks the stack (inspect.stack()), which is slow: only do it when debug logging is on.
+        # z_cache takes this lock on every call, cache hits included.
+        debug = log.isEnabledFor(logging.DEBUG)
+        if debug:
+            log.debug("Lock requested by caller: %s", caller_name())
         if lock == NO_LOCK:
-            log.debug("Returning fake lock to caller: %s", caller_name())
+            if debug:
+                log.debug("Returning fake lock to caller: %s", caller_name())
             return fake_lock_manager()
         if lock is None:
             if cls.cache_key_lock is None:
